@@ -124,6 +124,41 @@ h2{font-size:17px;font-weight:700;margin:28px 2px 10px}
 #gpsBtn{width:100%}
 #search{margin-bottom:12px}
 @media(prefers-reduced-motion:no-preference){#verdict{transition:background .3s}}
+/* Desktop layer (restored): wide screens get a two-column composition.
+   Everything lives inside min-width queries, so phone rendering is
+   pixel-identical to the base layout. Explicit grid rows keep section
+   pairs aligned regardless of which optional blocks are hidden. */
+@media (min-width:900px){
+main{max-width:1120px;padding:20px 24px 56px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:28px;align-items:start}
+main>header{grid-column:1/-1;grid-row:1}
+main>.loc{grid-column:1/-1;grid-row:2}
+#search{grid-column:1/-1;grid-row:3}
+#now{grid-column:1;grid-row:4;margin-top:14px}
+#now .temp{font-size:118px}
+#verdict{grid-column:2;grid-row:4;padding:26px 24px}
+#updated{grid-column:1/-1;grid-row:5}
+main>h2:nth-of-type(1){grid-column:1;grid-row:6}
+main>h2:nth-of-type(2){grid-column:2;grid-row:6}
+#bestWindow{grid-column:1;grid-row:7}
+#strip{grid-column:2;grid-row:7}
+main>h2:nth-of-type(3){grid-column:1;grid-row:8}
+main>h2:nth-of-type(4){grid-column:2;grid-row:8}
+#departBox{grid-column:1;grid-row:9}
+#savedBox{grid-column:2;grid-row:9}
+#departSliderBox{grid-column:1;grid-row:10}
+main>h2:nth-of-type(5){grid-column:1/-1;grid-row:11}
+main>.srow,#destWeather,#mapWrap{grid-column:1/-1}
+main>h2:nth-of-type(6){grid-column:1;grid-row:18}
+main>h2:nth-of-type(7){grid-column:2;grid-row:18}
+#timerBox{grid-column:1;grid-row:19}
+#lists{grid-column:2;grid-row:19}
+main>.row{grid-column:1/-1;grid-row:20}
+}
+@media (min-width:1280px){
+main{max-width:1180px;column-gap:32px}
+#now .temp{font-size:132px}
+#lists{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+}
 </style>
 <style>
 /* prevent text selection popup on mobile tap */
