@@ -241,6 +241,8 @@ html,body{-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;us
 <script>
 (function(){
   const $ = (s) => document.querySelector(s);
+  // Escape untrusted text (user input, geocoder/API names, saved places) before innerHTML.
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const mem = {};
 
   /* ============================================================
@@ -374,10 +376,10 @@ html,body{-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;us
   function renderNow(){
     const x = state.hours[0];
     document.body.setAttribute('data-mood', moodOf(x));
-    let meta = `<span>Rain ${x.pp}%</span><span>Gusts ${W(x.g)} ${wu()}</span>`;
+    let meta = `<span>Rain ${esc(x.pp)}%</span><span>Gusts ${W(x.g)} ${wu()}</span>`;
     if (x.wd !== undefined && x.wd !== null) meta += `<span>Wind ${windDir(x.wd)}</span>`;
-    if (state.sun && state.sun.sunrise) meta += `<span>Sunrise ${state.sun.sunrise}</span>`;
-    if (state.sun && state.sun.sunset) meta += `<span>Sunset ${state.sun.sunset}</span>`;
+    if (state.sun && state.sun.sunrise) meta += `<span>Sunrise ${esc(state.sun.sunrise)}</span>`;
+    if (state.sun && state.sun.sunset) meta += `<span>Sunset ${esc(state.sun.sunset)}</span>`;
     $('#now').innerHTML = `<div class="temp">${T(x.t)}°</div><div class="cond">${wxText(x.c)}</div><div class="meta">${meta}</div>`;
   }
   function verdictIcon(mood){
@@ -440,7 +442,7 @@ html,body{-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;us
         if (r.lvl < 1) r.lvl = 1;
       });
       warningsHtml = `<div class="recent"><h3>Official warnings</h3>` +
-        state.warnings.map((w) => `<p><b>${w.event}</b> (${w.scope}): ${fmtWarnTime(w.start)} to ${fmtWarnTime(w.end)}.</p>`).join('') +
+        state.warnings.map((w) => `<p><b>${esc(w.event)}</b> (${esc(w.scope)}): ${esc(fmtWarnTime(w.start))} to ${esc(fmtWarnTime(w.end))}.</p>`).join('') +
         `<p class="advice">Advice: ${state.warnings.some((w) => w.event.indexOf('Flood') >= 0) ? 'Do not ride through flooded roads, even shallow-looking water can hide a washed-out surface. ' : ''}${state.warnings.some((w) => w.event === 'Gale Warning') ? 'Expect strong, gusty wind on bridges and open coastal roads.' : ''}</p></div>`;
     }
     // Recent weather: rain that has stopped can still leave wet roads.
@@ -462,7 +464,7 @@ html,body{-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;us
       r.why.push(`Recent rain has stopped, but roads may still be wet.`);
       if (r.lvl < 1) r.lvl = 1;
       recentHtml = `<div class="recent"><h3>Recent weather: last 3 hours</h3>` +
-        `<p>Rain in ${pastRain.length} of the last 3 hours, ${rainText(recentTotal)} total. Last rain ${past[lastIdx].label || ''}, stopped ${stopped}.</p>` +
+        `<p>Rain in ${pastRain.length} of the last 3 hours, ${rainText(recentTotal)} total. Last rain ${esc(past[lastIdx].label || '')}, stopped ${stopped}.</p>` +
         `<p>Recent gusts up to ${W(recentGust)} ${wu()}.</p>` +
         `<p class="advice">Advice: take it easy on painted lines, shaded spots, and your first corners. Roads can stay slick after the rain stops.</p></div>`;
     } else if (nowWet){
@@ -507,7 +509,7 @@ html,body{-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;us
     let html = `<div class="verdict-head"><span class="verdict-icon">${icon}</span><p class="word">${word}</p></div>`;
     let detailsHtml = warningsHtml + recentHtml + feelsHtml;
     detailsHtml += '<p style="margin:14px 0 0"><a href="#timerBox" style="color:#fff">Jump to ride timer</a> · <a href="#lists" style="color:#fff">Jump to checklists</a></p>';
-    if (r.why.length) detailsHtml += `<h3 style="margin:14px 0 6px;font-size:14px;letter-spacing:.06em;text-transform:uppercase">Next 6 hours</h3><div class="chips">${r.why.map((m) => `<span class="chip">${m}</span>`).join('')}</div>`;
+    if (r.why.length) detailsHtml += `<h3 style="margin:14px 0 6px;font-size:14px;letter-spacing:.06em;text-transform:uppercase">Next 6 hours</h3><div class="chips">${r.why.map((m) => `<span class="chip">${esc(m)}</span>`).join('')}</div>`;
     else detailsHtml += '<p>No rain, wind, or temperature problems in the next 6 hours.</p>';
     detailsHtml += '<p class="disclaimer">This is a weather guide, not a road check. Check the road yourself before you ride.</p>';
     // The detail window below the verdict word starts collapsed and is
@@ -550,8 +552,8 @@ html,body{-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;us
     if (!state.allHours || !state.allHours.length){ box.innerHTML = '<p>No 24-hour forecast yet.</p>'; return; }
     const b = bestWindow(state.allHours);
     if (!b || b.n < 1) box.innerHTML = '<p>No window meeting that dry rule in the next 48 hours: every hour has rain chance 30% or more, a thunderstorm, or gusts 40 km/h or more. That does not mean it rains every hour.</p>';
-    else if (b.n === 1) box.innerHTML = `<p>Best window: <b>${b.start.label}</b> (1 hour). Rain chance under 30%, no thunderstorm, gusts under 40 km/h.</p>`;
-    else box.innerHTML = `<p>Best window: <b>${b.start.label} to ${b.end.label}</b> (${b.n} hours). Rain chance under 30%, no thunderstorm, gusts under 40 km/h.</p>`;
+    else if (b.n === 1) box.innerHTML = `<p>Best window: <b>${esc(b.start.label)}</b> (1 hour). Rain chance under 30%, no thunderstorm, gusts under 40 km/h.</p>`;
+    else box.innerHTML = `<p>Best window: <b>${esc(b.start.label)} to ${esc(b.end.label)}</b> (${b.n} hours). Rain chance under 30%, no thunderstorm, gusts under 40 km/h.</p>`;
     box.innerHTML += bestWindowTimeline();
   }
 
@@ -559,7 +561,7 @@ html,body{-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;us
     if (!state.allHours || !state.allHours.length) return '';
     const segs = state.allHours.map((x) => {
       const dry = x.pp < 30 && x.c < 95 && x.g < 40;
-      return `<span class="tl-seg ${dry ? 'dry' : 'wet'}" title="${x.label}"></span>`;
+      return `<span class="tl-seg ${dry ? 'dry' : 'wet'}" title="${esc(x.label)}"></span>`;
     }).join('');
     return `<div class="timeline-wrap"><div class="timeline" aria-hidden="true">${segs}</div><div class="timeline-now" aria-hidden="true"></div></div><p class="sub" style="margin:6px 0 0">Bar: green = dry hour, red = wet, stormy, or gusty hour. Marker at left = now.</p>`;
   }
@@ -567,18 +569,18 @@ html,body{-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;us
     const s = $('#strip');
     if (!state.hours){ s.innerHTML = ''; return; }
     s.innerHTML = state.hours.slice(0, 6).map((x) =>
-      `<div class="hr"><b>${x.label}</b><div class="t">${T(x.t)}°</div>` +
+      `<div class="hr"><b>${esc(x.label)}</b><div class="t">${T(x.t)}°</div>` +
       `<small>${wxText(x.c)}</small>` +
-      `<small class="rain">${x.pp}% rain · ${rainText(x.pr)}</small>` +
-      `<div class="rainbar" aria-hidden="true"><span style="width:${x.pp}%"></span></div>` +
-      `<small>gusts ${W(x.g)}</small>` + (x.vis !== null && x.vis !== undefined ? `<small>visibility ${units === 'metric' ? (x.vis >= 1000 ? (x.vis / 1000).toFixed(1) + ' km' : x.vis + ' m') : (x.vis >= 1609 ? (x.vis / 1609.34).toFixed(1) + ' mi' : Math.round(x.vis * 3.281) + ' ft')}</small>` : '') + `</div>`
+      `<small class="rain">${esc(x.pp)}% rain · ${rainText(x.pr)}</small>` +
+      `<div class="rainbar" aria-hidden="true"><span style="width:${esc(x.pp)}%"></span></div>` +
+      `<small>gusts ${W(x.g)}</small>` + (x.vis !== null && x.vis !== undefined ? `<small>visibility ${esc(units === 'metric' ? (x.vis >= 1000 ? (x.vis / 1000).toFixed(1) + ' km' : x.vis + ' m') : (x.vis >= 1609 ? (x.vis / 1609.34).toFixed(1) + ' mi' : Math.round(x.vis * 3.281) + ' ft'))}</small>` : '') + `</div>`
     ).join('');
   }
 
   function showMessage(title, text, btnLabel, fn){
     const v = $('#verdict');
     v.className = '';
-    v.innerHTML = `<p class="word">${title}</p><p>${text}</p>` + (title === 'Checking' ? '<div class="skel" aria-hidden="true"></div><div class="skel short" aria-hidden="true"></div>' : '');
+    v.innerHTML = `<p class="word">${esc(title)}</p><p>${esc(text)}</p>` + (title === 'Checking' ? '<div class="skel" aria-hidden="true"></div><div class="skel short" aria-hidden="true"></div>' : '');
     $('#updated').textContent = '';
     $('#now').innerHTML = '';
     $('#strip').innerHTML = '';
@@ -834,11 +836,11 @@ html,body{-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;us
     const wet = state.hours && state.lvl >= 1 && state.hours.slice(0, 6).some((x) => x.pp >= 30);
     let html = '';
     GROUPS.forEach((g) => {
-      html += `<div class="list" style="margin-bottom:12px"><h3>${g.name}</h3>`;
+      html += `<div class="list" style="margin-bottom:12px"><h3>${esc(g.name)}</h3>`;
       g.items.forEach((it) => {
         const on = !!c.done[it];
         const note = (it === 'Rain gear' && wet) ? '<em>Rain is in the forecast</em>' : '';
-        html += `<label class="item${on ? ' done' : ''}"><input type="checkbox" data-k="${it}"${on ? ' checked' : ''}><span>${it}${note}</span></label>`;
+        html += `<label class="item${on ? ' done' : ''}"><input type="checkbox" data-k="${esc(it)}"${on ? ' checked' : ''}><span>${esc(it)}${note}</span></label>`;
       });
       html += '</div>';
     });
@@ -907,21 +909,21 @@ html,body{-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;us
     box.hidden = false;
     box.innerHTML = '<p>Checking destination weather…</p>';
     geocodeTown(raw).then((rs) => {
-      if (!rs.length){ box.innerHTML = `<p>No match for “${raw}”. Try just the town name.</p>`; return; }
+      if (!rs.length){ box.innerHTML = `<p>No match for “${esc(raw)}”. Try just the town name.</p>`; return; }
       const r = rs[0];
       const nm = r.name + (r.admin1 ? ', ' + r.admin1 : '') + (r.country ? ', ' + r.country : '');
       return fetchForecast(+r.latitude.toFixed(3), +r.longitude.toFixed(3)).then((f) => {
         const v = verdict(f.hours.slice(0, 6));
         const word = v.word;
         const cls = ['go', 'warn', 'stop'][v.lvl];
-        let html = `<p><b>${nm}</b>: <span style="font-weight:800">${word}</span></p>`;
-        if (v.why.length) html += `<ul>${v.why.map((m) => `<li>${m}</li>`).join('')}</ul>`;
+        let html = `<p><b>${esc(nm)}</b>: <span style="font-weight:800">${word}</span></p>`;
+        if (v.why.length) html += `<ul>${v.why.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>`;
         else html += '<p>No rain, wind, or temperature problems in the next 6 hours there.</p>';
         const later = f.allHours.slice(6, 12);
         if (later.length){
           const v2 = verdict(later);
           const word2 = v2.word;
-          html += `<p style="margin-top:12px"><b>Return leg (about 6 hours later):</b> ${word2}.</p>` + (v2.why.length ? `<ul>${v2.why.map((m) => `<li>${m}</li>`).join('')}</ul>` : '<p>No rain, wind, or temperature problems on the return leg.</p>');
+          html += `<p style="margin-top:12px"><b>Return leg (about 6 hours later):</b> ${word2}.</p>` + (v2.why.length ? `<ul>${v2.why.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>` : '<p>No rain, wind, or temperature problems on the return leg.</p>');
         }
         html += '<p class="sub" style="margin:10px 0 0">This is the destination verdict only. Your current location verdict above is unchanged.</p>';
         box.innerHTML = html;
@@ -944,8 +946,8 @@ html,body{-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;us
     if (!state.allHours || !state.allHours.length){ box.innerHTML = '<p>No 48-hour forecast yet.</p>'; return; }
     const ranked = state.allHours.map((x, i) => ({ x, i, s: departScore(x) })).sort((a, b) => b.s - a.s);
     const best = ranked[0], second = ranked[1];
-    box.innerHTML = `<p>Best departure in the next 48 hours: <button id="departJump" type="button" style="min-height:44px" aria-label="Jump to the best departure, ${best.x.label}">${best.x.label}</button> (score ${best.s}, rain ${best.x.pp}%, gusts ${W(best.x.g)} ${wu()}).</p>` +
-      (second ? `<p>Runner-up: <b>${second.x.label}</b> (score ${second.s}, rain ${second.x.pp}%, gusts ${W(second.x.g)} ${wu()}).</p>` : '') +
+    box.innerHTML = `<p>Best departure in the next 48 hours: <button id="departJump" type="button" style="min-height:44px" aria-label="Jump to the best departure, ${esc(best.x.label)}">${esc(best.x.label)}</button> (score ${best.s}, rain ${esc(best.x.pp)}%, gusts ${W(best.x.g)} ${wu()}).</p>` +
+      (second ? `<p>Runner-up: <b>${esc(second.x.label)}</b> (score ${second.s}, rain ${esc(second.x.pp)}%, gusts ${W(second.x.g)} ${wu()}).</p>` : '') +
       `<p class="sub" style="margin:6px 0 0">Score favours low rain chance, no storm, lower gusts, and better visibility. Tap the best departure to jump to it, or use the slider below for a specific departure time.</p>`;
     // Jump-to-best-departure: a real button (native, so keyboard
     // accessible, and already 44px tall by the site button rule) that
@@ -973,7 +975,7 @@ html,body{-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;us
     const word = v.word;
     $('#departLabel').textContent = off === 0 ? '0 hours (now)' : off + ' hours (' + start.label + ')';
     $('#departRange').setAttribute('aria-valuetext','leaving at '+start.label);
-    res.innerHTML = `<p><b>Leaving at ${start.label}:</b> ${word}.</p>` + (v.why.length ? `<ul>${v.why.map((m) => `<li>${m}</li>`).join('')}</ul>` : '<p>No rain, wind, or temperature problems in the 6 hours after departure.</p>');
+    res.innerHTML = `<p><b>Leaving at ${esc(start.label)}:</b> ${word}.</p>` + (v.why.length ? `<ul>${v.why.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>` : '<p>No rain, wind, or temperature problems in the 6 hours after departure.</p>');
   }
   $('#departRange').addEventListener('input', renderDepartResult);
   $('#departMinus').onclick = () => { const el = $('#departRange'); el.value = Math.max(0, +el.value - 1); renderDepartResult(); };
@@ -984,7 +986,7 @@ html,body{-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;us
     const list = $('#savedList');
     const places = getSaved();
     if (!places.length){ list.innerHTML = '<p class="sub" style="margin:0">No saved places yet. Save the place you are checking now and it will be one tap away next time.</p>'; return; }
-    list.innerHTML = places.map((pl, i) => `<div class="srow"><button style="flex:1" data-i="${i}">${pl.name}</button><button data-del="${i}">Remove</button></div>`).join('');
+    list.innerHTML = places.map((pl, i) => `<div class="srow"><button style="flex:1" data-i="${i}">${esc(pl.name)}</button><button data-del="${i}">Remove</button></div>`).join('');
     list.querySelectorAll('[data-i]').forEach((b) => b.onclick = () => { const pl = getSaved()[+b.getAttribute('data-i')]; if (pl) useLocation({ lat: pl.lat, lon: pl.lon, name: pl.name, mode: 'manual' }); });
     list.querySelectorAll('[data-del]').forEach((b) => b.onclick = () => {
       const places = getSaved();
